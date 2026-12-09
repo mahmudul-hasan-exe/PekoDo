@@ -68,7 +68,7 @@ class _BuddyAnimDriver extends ChangeNotifier {
   double blinkPhase = 0;
 
   _MochiEmotion autoMood = _MochiEmotion.idle;
-  double autoPhaseTimer = 5.5;
+  double autoPhaseTimer = 12.0;
 
   double particleAcc = 0;
   final List<_BuddyParticle> particles = [];
@@ -103,39 +103,42 @@ class _BuddyAnimDriver extends ChangeNotifier {
     }
     if (starryTimer > 0) starryTimer = math.max(0, starryTimer - dt);
 
-    // Autonomous mood cycle when idle
+    // Autonomous mood cycle when idle: calm idle most of the time (14-24s),
+    // with brief occasional expressions in between.
     if (!isRunning && !isComplete) {
       autoPhaseTimer -= dt;
       if (autoPhaseTimer <= 0) {
         if (autoMood == _MochiEmotion.yawn) {
-          // Yawn naturally leads into sleep
           autoMood = _MochiEmotion.sleep;
-          autoPhaseTimer = 7.0 + _rng.nextDouble() * 4.0;
+          autoPhaseTimer = 9.0 + _rng.nextDouble() * 5.0;
+        } else if (autoMood != _MochiEmotion.idle) {
+          autoMood = _MochiEmotion.idle;
+          autoPhaseTimer = 14.0 + _rng.nextDouble() * 10.0;
         } else {
-          const pool = <_MochiEmotion>[
-            _MochiEmotion.idle,
-            _MochiEmotion.idle,
+          const occasional = <_MochiEmotion>[
             _MochiEmotion.wink,
             _MochiEmotion.curious,
             _MochiEmotion.cheeky,
             _MochiEmotion.daydream,
             _MochiEmotion.sing,
             _MochiEmotion.yawn,
-            _MochiEmotion.sleep,
           ];
-          var next = pool[_rng.nextInt(pool.length)];
-          if (next == autoMood && pool.length > 1) {
-            next = _MochiEmotion.idle;
-          }
+          final next = occasional[_rng.nextInt(occasional.length)];
           autoMood = next;
-          autoPhaseTimer = next == _MochiEmotion.yawn
-              ? 3.2
-              : (next == _MochiEmotion.wink ? 2.8 : 4.5 + _rng.nextDouble() * 4.0);
+          autoPhaseTimer = switch (next) {
+            _MochiEmotion.wink => 2.0,
+            _MochiEmotion.cheeky => 2.6,
+            _MochiEmotion.yawn => 2.8,
+            _MochiEmotion.curious => 3.2,
+            _MochiEmotion.daydream => 3.8,
+            _MochiEmotion.sing => 4.5,
+            _ => 3.0,
+          };
         }
       }
     } else {
       autoMood = _MochiEmotion.idle;
-      autoPhaseTimer = 5.5;
+      autoPhaseTimer = 12.0;
     }
 
     // Natural blinking
